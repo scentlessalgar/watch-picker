@@ -980,3 +980,10 @@ document.getElementById("authForm").addEventListener("submit", e => {
   e.preventDefault();
   document.getElementById("authSignInBtn").click(); // Enter in the password box = Sign in
 });
+
+// Register the service worker (sw.js) so the site can be installed as an app.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(err => console.warn("Service worker not registered:", err));
+  });
+}
