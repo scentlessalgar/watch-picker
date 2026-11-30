@@ -744,7 +744,7 @@ async function runSearch(query) {
       .filter(r => r.media_type === "movie" || r.media_type === "tv")
       .slice(0, MAX_SUGGESTIONS);
     showSuggestions();
-    fillInCountries(searchId);
+    fillInDetails(searchId);
   } catch {
     if (searchId !== latestSearchId) return;
     suggestionItems = [];
@@ -771,6 +771,7 @@ function showSuggestions() {
           <span class="suggestion-text">
             <span class="suggestion-title">${esc(title)}</span>
             <span class="suggestion-meta">${year ? year + " · " : ""}${item.media_type === "movie" ? "Film" : "TV show"}<span class="suggestion-country">${countryText(item.origin_country)}</span></span>
+            <span class="suggestion-cast"></span>
           </span>
         </li>`;
     }).join("");
@@ -787,21 +788,40 @@ function countryText(codes) {
   return " · " + (SHORT_COUNTRY[name] || name);
 }
 
-// TV results already include their country. Films often don't, so look
-// each one up and drop the country into its row once it arrives.
-function fillInCountries(searchId) {
+// Search results don't include the cast (and films often lack a country),
+// so look each title up once — details + credits in a single call — and
+// keep the answer on the item so the results card can reuse it.
+function loadDetails(item) {
+  if (!item.detailsPromise) {
+    item.detailsPromise = tmdb(`/${item.media_type}/${item.id}`, { append_to_response: "credits" })
+      .then(details => {
+        if (!item.origin_country || !item.origin_country.length) {
+          item.origin_country = details.origin_country && details.origin_country.length
+            ? details.origin_country
+            : (details.production_countries || []).map(c => c.iso_3166_1);
+        }
+        const cast = (details.credits && details.credits.cast) || [];
+        item.starring = cast.slice(0, 3).map(person => person.name); // top 3 billed
+      })
+      .catch(() => { item.starring = []; }); // nice-to-have — never break the search
+  }
+  return item.detailsPromise;
+}
+
+function starringText(names) {
+  return names && names.length ? "Starring " + names.join(", ") : "";
+}
+
+// Drops country + cast into each dropdown row as they arrive.
+function fillInDetails(searchId) {
   suggestionItems.forEach((item, i) => {
-    if (item.origin_country && item.origin_country.length) return;
-    if (item.media_type !== "movie") return;
-    tmdb(`/movie/${item.id}`).then(details => {
+    loadDetails(item).then(() => {
       if (searchId !== latestSearchId) return; // dropdown has moved on
-      const codes = details.origin_country && details.origin_country.length
-        ? details.origin_country
-        : (details.production_countries || []).map(c => c.iso_3166_1);
-      item.origin_country = codes;
-      const span = searchSuggestions.querySelector(`.suggestion[data-index="${i}"] .suggestion-country`);
-      if (span) span.textContent = countryText(codes);
-    }).catch(() => {}); // country is a nice-to-have
+      const row = searchSuggestions.querySelector(`.suggestion[data-index="${i}"]`);
+      if (!row) return;
+      row.querySelector(".suggestion-country").textContent = countryText(item.origin_country);
+      row.querySelector(".suggestion-cast").textContent = starringText(item.starring);
+    });
   });
 }
 
@@ -884,6 +904,7 @@ async function getUkStreamingServices(item) {
 }
 
 async function buildWhereCardHtml(item) {
+  await loadDetails(item); // country + cast (usually already loaded by the dropdown)
   const title = esc(item.title || item.name);
   const date = item.release_date || item.first_air_date;
   const year = date ? date.slice(0, 4) : "";
@@ -922,6 +943,7 @@ async function buildWhereCardHtml(item) {
         <div class="result-text">
           <h2>${title}${year ? ` (${year})` : ""}</h2>
           <p class="meta">${kind}${countryText(item.origin_country)}${rating ? " · " + rating : ""}</p>
+          ${item.starring && item.starring.length ? `<p class="starring">${esc(starringText(item.starring))}</p>` : ""}
           ${availabilityHtml}
           <p class="overview">${esc(item.overview || "No description available.")}</p>
         </div>

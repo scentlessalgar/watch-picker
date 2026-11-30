@@ -627,6 +627,16 @@ footer {
   text-overflow: ellipsis;
 }
 .suggestion-meta { font-size: 0.8rem; color: var(--muted); }
+.suggestion-cast {
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.suggestion-cast:empty { display: none; }
+.result .starring { font-size: 0.85rem; color: var(--muted); margin: -4px 0 8px; }
 .suggestion-empty { padding: 10px; font-size: 0.9rem; color: var(--muted); }
 
 .where-loading { text-align: center; color: var(--muted); }
