@@ -544,3 +544,149 @@ footer {
   font-size: 0.75rem;
   text-align: center;
 }
+
+/* ============================================================
+   WHERE CAN I WATCH? — search panel, dropdown and result card
+   ============================================================ */
+.search-panel {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 20px;
+}
+.search-label {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.search-box { position: relative; }
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.95rem;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  padding: 13px 14px 13px 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 1rem;
+}
+.search-input:focus { outline: none; border-color: var(--accent); }
+
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  max-height: 380px;
+  overflow-y: auto;
+}
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.suggestion:hover, .suggestion.highlighted { background: rgba(167, 139, 250, 0.18); }
+.suggestion-thumb {
+  width: 34px;
+  height: 51px;            /* 2:3 poster shape */
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+  background: var(--card);
+}
+.suggestion-thumb.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+.suggestion-text { display: flex; flex-direction: column; min-width: 0; }
+.suggestion-title {
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.suggestion-meta { font-size: 0.8rem; color: var(--muted); }
+.suggestion-empty { padding: 10px; font-size: 0.9rem; color: var(--muted); }
+
+.where-loading { text-align: center; color: var(--muted); }
+.available-intro { margin: 4px 0 8px; font-size: 0.95rem; }
+.provider-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.provider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.provider img {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #fff;
+  flex-shrink: 0;
+}
+.provider-name { font-weight: 600; }
+.provider-tag {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--input-bg);
+  color: var(--muted);
+}
+.provider-tag.yours { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+.unavailable {
+  margin: 6px 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--input-bg);
+  font-size: 0.9rem;
+}
+
+/* "Or, give me some ideas" — expands the original picker */
+.ideas-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin: 22px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.ideas-toggle:hover { color: var(--text); border-color: var(--accent); }
+.ideas-arrow { transition: transform 0.2s ease; }
+.ideas-toggle.open .ideas-arrow { transform: rotate(180deg); }
+.suggest-panel { margin-top: 14px; }
+.suggest-panel.hidden { display: none; }

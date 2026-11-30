@@ -704,3 +704,212 @@ loadGenres().catch(err => {
   emptyMessage.classList.remove("hidden");
 });
 loadServiceLogos();
+
+// ============================================================
+// WHERE CAN I WATCH? — search a title, see which UK services stream it.
+// As the person types, we wait for a short pause, then ask TMDB for
+// matching films/shows and show them in a dropdown. Picking one looks up
+// where it's streaming in the UK (via TMDB, whose data comes from JustWatch).
+// ============================================================
+const searchInput = document.getElementById("searchInput");
+const searchSuggestions = document.getElementById("searchSuggestions");
+const whereResult = document.getElementById("whereResult");
+const POSTER_THUMB = "https://image.tmdb.org/t/p/w92";
+const SEARCH_DELAY_MS = 300;   // pause after typing before searching
+const MAX_SUGGESTIONS = 6;
+
+// Titles come from TMDB, so make sure any odd characters display as text.
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+let searchTimer = null;
+let latestSearchId = 0;       // so a slow, older search can't overwrite a newer one
+let suggestionItems = [];     // the titles currently in the dropdown
+let highlighted = -1;         // which one is highlighted via arrow keys
+
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  const query = searchInput.value.trim();
+  if (query.length < 2) { hideSuggestions(); return; }
+  searchTimer = setTimeout(() => runSearch(query), SEARCH_DELAY_MS);
+});
+
+async function runSearch(query) {
+  const searchId = ++latestSearchId;
+  try {
+    const data = await tmdb("/search/multi", { query, region: REGION, include_adult: "false" });
+    if (searchId !== latestSearchId) return; // a newer search has started — ignore this one
+    suggestionItems = data.results
+      .filter(r => r.media_type === "movie" || r.media_type === "tv")
+      .slice(0, MAX_SUGGESTIONS);
+    showSuggestions();
+  } catch {
+    if (searchId !== latestSearchId) return;
+    suggestionItems = [];
+    searchSuggestions.innerHTML = `<li class="suggestion-empty">Couldn't search right now, try again in a moment.</li>`;
+    openSuggestions();
+  }
+}
+
+function showSuggestions() {
+  highlighted = -1;
+  if (suggestionItems.length === 0) {
+    searchSuggestions.innerHTML = `<li class="suggestion-empty">No matches. Check the spelling?</li>`;
+  } else {
+    searchSuggestions.innerHTML = suggestionItems.map((item, i) => {
+      const title = item.title || item.name;
+      const date = item.release_date || item.first_air_date;
+      const year = date ? date.slice(0, 4) : "";
+      const thumb = item.poster_path
+        ? `<img class="suggestion-thumb" src="${POSTER_THUMB}${item.poster_path}" alt="">`
+        : `<span class="suggestion-thumb placeholder">🎬</span>`;
+      return `
+        <li class="suggestion" role="option" data-index="${i}">
+          ${thumb}
+          <span class="suggestion-text">
+            <span class="suggestion-title">${esc(title)}</span>
+            <span class="suggestion-meta">${year ? year + " · " : ""}${item.media_type === "movie" ? "Film" : "TV show"}</span>
+          </span>
+        </li>`;
+    }).join("");
+  }
+  openSuggestions();
+}
+
+function openSuggestions() {
+  searchSuggestions.classList.remove("hidden");
+  searchInput.setAttribute("aria-expanded", "true");
+}
+function hideSuggestions() {
+  searchSuggestions.classList.add("hidden");
+  searchInput.setAttribute("aria-expanded", "false");
+  highlighted = -1;
+}
+
+// Picking a title: mousedown (not click) so it fires before the input loses focus.
+searchSuggestions.addEventListener("mousedown", e => {
+  const li = e.target.closest(".suggestion");
+  if (!li) return;
+  e.preventDefault();
+  chooseSuggestion(Number(li.dataset.index));
+});
+
+// Keyboard: up/down to move, Enter to pick, Escape to close.
+searchInput.addEventListener("keydown", e => {
+  const open = !searchSuggestions.classList.contains("hidden") && suggestionItems.length > 0;
+  if (!open) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    highlighted = (highlighted + step + suggestionItems.length) % suggestionItems.length;
+    searchSuggestions.querySelectorAll(".suggestion").forEach((li, i) => li.classList.toggle("highlighted", i === highlighted));
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    chooseSuggestion(highlighted >= 0 ? highlighted : 0);
+  } else if (e.key === "Escape") {
+    hideSuggestions();
+  }
+});
+
+searchInput.addEventListener("blur", () => setTimeout(hideSuggestions, 100));
+searchInput.addEventListener("focus", () => {
+  if (searchInput.value.trim().length >= 2 && suggestionItems.length) openSuggestions();
+});
+
+async function chooseSuggestion(index) {
+  const item = suggestionItems[index];
+  if (!item) return;
+  hideSuggestions();
+  searchInput.value = item.title || item.name;
+  searchInput.blur();
+  whereResult.classList.remove("hidden");
+  whereResult.innerHTML = `<p class="where-loading">Checking where it's streaming…</p>`;
+  whereResult.innerHTML = await buildWhereCardHtml(item);
+  whereResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// Works out the UK streaming services for a title. Counts subscription,
+// free and ad-supported services; deliberately ignores rent/buy.
+async function getUkStreamingServices(item) {
+  const data = await tmdb(`/${item.media_type}/${item.id}/watch/providers`);
+  const gb = (data.results && data.results.GB) || {};
+  const entries = [
+    ...(gb.flatrate || []).map(p => ({ ...p, free: false })),
+    ...(gb.free || []).map(p => ({ ...p, free: true })),
+    ...(gb.ads || []).map(p => ({ ...p, free: true })),
+  ].sort((a, b) => a.display_priority - b.display_priority);
+
+  // Merge tiers of the same service (e.g. Netflix + "Netflix with Ads")
+  // into one entry, using the friendly names from our own service list.
+  const byName = new Map();
+  entries.forEach(p => {
+    const name = friendlyNameForProviderId(p.provider_id) || p.provider_name;
+    const existing = byName.get(name);
+    if (existing) {
+      if (!p.free) existing.free = false; // a paid tier exists → don't call it free
+    } else {
+      byName.set(name, { name, logo: p.logo_path, free: p.free });
+    }
+  });
+  return [...byName.values()];
+}
+
+async function buildWhereCardHtml(item) {
+  const title = esc(item.title || item.name);
+  const date = item.release_date || item.first_air_date;
+  const year = date ? date.slice(0, 4) : "";
+  const rating = item.vote_average ? Math.round(item.vote_average * 10) + "%" : "";
+  const poster = item.poster_path ? `${IMG_BASE}${item.poster_path}` : null;
+  const kind = item.media_type === "movie" ? "Film" : "TV show";
+
+  let availabilityHtml;
+  try {
+    const services = await getUkStreamingServices(item);
+    // Only signed-in users have told us which services they actually have.
+    const mine = savedServiceNames;
+    if (services.length === 0) {
+      availabilityHtml = `<p class="unavailable">Sorry, it doesn't look like <strong>${title}</strong> is available to stream in the UK right now.</p>`;
+    } else {
+      availabilityHtml = `
+        <p class="available-intro"><strong>${title}</strong> is available on:</p>
+        <ul class="provider-list">
+          ${services.map(s => `
+            <li class="provider${mine && mine.has(s.name) ? " mine" : ""}">
+              ${s.logo ? `<img src="${LOGO_BASE}${s.logo}" alt="">` : ""}
+              <span class="provider-name">${esc(s.name)}</span>
+              ${s.free ? `<span class="provider-tag">Free</span>` : ""}
+              ${mine && mine.has(s.name) ? `<span class="provider-tag yours">✓ You have this</span>` : ""}
+            </li>`).join("")}
+        </ul>`;
+    }
+  } catch (err) {
+    availabilityHtml = `<p class="unavailable">Couldn't check streaming services right now (${esc(err.message)}). Try again in a moment.</p>`;
+  }
+
+  return `
+    <div class="pick-card where-card">
+      <div class="result-inner">
+        ${poster ? `<img class="poster" src="${poster}" alt="${title} poster">` : ""}
+        <div class="result-text">
+          <h2>${title}${year ? ` (${year})` : ""}</h2>
+          <p class="meta">${kind}${rating ? " · " + rating : ""}</p>
+          ${availabilityHtml}
+          <p class="overview">${esc(item.overview || "No description available.")}</p>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ============================================================
+// "OR, GIVE ME SOME IDEAS" — expands/collapses the original picker.
+// ============================================================
+const ideasToggle = document.getElementById("ideasToggle");
+const suggestPanel = document.getElementById("suggestPanel");
+ideasToggle.addEventListener("click", () => {
+  const opening = suggestPanel.classList.contains("hidden");
+  suggestPanel.classList.toggle("hidden", !opening);
+  ideasToggle.setAttribute("aria-expanded", String(opening));
+  ideasToggle.classList.toggle("open", opening);
+  if (opening) suggestPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+});

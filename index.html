@@ -11,7 +11,7 @@
 
   <header>
     <h1>🍿 What2Watch</h1>
-    <p class="subtitle">Tell it what you're in the mood for, it picks something.</p>
+    <p class="subtitle">Find where to stream anything, or let it pick for you.</p>
     <div class="auth-bar">
       <span id="authStatus">Checking sign-in status…</span>
       <button type="button" id="signInBtn" class="auth-link hidden">Sign in</button>
@@ -20,6 +20,25 @@
   </header>
 
   <main>
+    <!-- WHERE CAN I WATCH? — the main mode: search a title, see where it's streaming -->
+    <section class="search-panel">
+      <label for="searchInput" class="search-label">Where can I watch…?</label>
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search for a film or TV show"
+               autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggestions">
+        <ul id="searchSuggestions" class="search-suggestions hidden" role="listbox"></ul>
+      </div>
+    </section>
+
+    <section id="whereResult" class="result hidden"></section>
+
+    <!-- SUGGEST SOMETHING — the original picker, tucked behind a button -->
+    <button type="button" id="ideasToggle" class="ideas-toggle" aria-expanded="false" aria-controls="suggestPanel">
+      <span>Or, give me some ideas</span><span class="ideas-arrow" aria-hidden="true">▾</span>
+    </button>
+
+    <div id="suggestPanel" class="suggest-panel hidden">
     <section class="filters">
 
       <div class="field">
@@ -102,6 +121,7 @@
 
     <section id="result" class="result hidden"></section>
     <p id="emptyMessage" class="empty hidden">Nothing matches those filters — try widening one of them.</p>
+    </div>
   </main>
 
   <dialog id="genreDialog">
@@ -137,6 +157,8 @@
   <footer>
     <p>This product uses the TMDB API but is not endorsed or certified by
       <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>.</p>
+    <p>Streaming availability data provided by
+      <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>.</p>
   </footer>
 
   <!-- Firebase (plain <script> version — no build step, matches the rest of this app) -->
