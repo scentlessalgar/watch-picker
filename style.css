@@ -456,7 +456,15 @@ input[type="range"]::-moz-range-track {
 .dot.active { background: var(--accent); }
 
 .result-inner { display: flex; gap: 16px; }
-.result .poster { width: 110px; border-radius: 8px; flex-shrink: 0; }
+.result .poster {
+  width: 110px;
+  height: auto;
+  aspect-ratio: 2 / 3;      /* standard poster shape */
+  object-fit: cover;        /* fill the shape without squashing */
+  align-self: flex-start;   /* don't stretch to match the text height */
+  border-radius: 8px;
+  flex-shrink: 0;
+}
 .result-text { min-width: 0; }
 .result h2 { margin: 0 0 4px; font-size: 1.2rem; }
 .result .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 8px; }
