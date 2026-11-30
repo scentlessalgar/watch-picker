@@ -368,7 +368,55 @@ input[type="range"]::-moz-range-track {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
+}
+
+/* Unselected buttons fade back so "on" and "off" look clearly different */
+.service-btn:not(.active) {
+  opacity: 0.55;
+  background: transparent;
+}
+.service-btn { transition: opacity 0.2s ease, background 0.2s ease; }
+
+/* Keep every button the same width whether selected or not.
+   Selected text is bold (wider), so each name secretly reserves room
+   for its bold version using an invisible bold copy of itself. */
+.service-name { display: inline-grid; }
+.service-name::after {
+  content: attr(data-name);
   font-weight: 600;
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+.service-btn.active .service-name { font-weight: 600; }
+
+/* Tick circle: dashed empty dot when off, green tick with soft halo when on */
+.service-btn .check {
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.3);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  position: relative;
+  transition: all 0.2s ease;
+}
+.service-btn.active .check {
+  background: #22c55e;
+  border-color: transparent;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+}
+.service-btn.active .check::after {   /* the tick mark itself */
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 #pickBtn {

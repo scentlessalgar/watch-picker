@@ -341,9 +341,9 @@ function buildServiceButtons(logoById = {}) {
     btn.type = "button";
     btn.className = "service-btn active";
     btn.dataset.name = service.name;
-    btn.innerHTML = logoPath
-      ? `<img src="${LOGO_BASE}${logoPath}" alt="">${service.name}`
-      : service.name;
+    // The empty circle on the right (.check) becomes a green tick when selected.
+    btn.innerHTML = (logoPath ? `<img src="${LOGO_BASE}${logoPath}" alt="">` : "")
+      + `<span class="service-name" data-name="${service.name}">${service.name}</span><span class="check" aria-hidden="true"></span>`;
     btn.addEventListener("click", () => {
       btn.classList.toggle("active");
       saveServicesIfSignedIn();
