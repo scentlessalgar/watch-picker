@@ -23,12 +23,12 @@
     <!-- WHERE CAN I WATCH? — the main mode: search a title, see where it's streaming -->
     <section class="search-panel">
       <label for="searchInput" class="search-label">Where can I watch…?</label>
-      <div class="search-box">
+      <form class="search-box" role="search" id="searchForm" autocomplete="off">
         <span class="search-icon" aria-hidden="true">🔍</span>
-        <input type="search" id="searchInput" class="search-input" placeholder="Search for a film or TV show"
-               autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggestions">
+        <input type="search" id="searchInput" name="title-search" class="search-input" placeholder="Search for a film or TV show"
+               autocomplete="off" data-lpignore="true" data-1p-ignore role="combobox" aria-expanded="false" aria-controls="searchSuggestions">
         <ul id="searchSuggestions" class="search-suggestions hidden" role="listbox"></ul>
-      </div>
+      </form>
     </section>
 
     <section id="whereResult" class="result hidden"></section>
@@ -141,17 +141,17 @@
       <h3>Sign in</h3>
       <button type="button" id="authClose" class="dialog-close" aria-label="Close">✕</button>
     </div>
-    <div class="auth-form">
+    <form class="auth-form" id="authForm">
       <button type="button" id="googleSignInBtn" class="dialog-btn google-btn">Continue with Google</button>
       <div class="auth-divider">or</div>
-      <input type="email" id="authEmail" class="text-input" placeholder="Email" autocomplete="email">
-      <input type="password" id="authPassword" class="text-input" placeholder="Password" autocomplete="current-password">
+      <input type="email" id="authEmail" name="email" class="text-input" placeholder="Email" autocomplete="username">
+      <input type="password" id="authPassword" name="password" class="text-input" placeholder="Password" autocomplete="current-password">
       <p id="authError" class="auth-error hidden"></p>
       <div class="auth-form-buttons">
         <button type="button" id="authSignInBtn" class="dialog-btn secondary">Sign in</button>
         <button type="button" id="authCreateBtn" class="dialog-btn primary">Create account</button>
       </div>
-    </div>
+    </form>
   </dialog>
 
   <footer>

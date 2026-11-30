@@ -913,3 +913,12 @@ ideasToggle.addEventListener("click", () => {
   ideasToggle.classList.toggle("open", opening);
   if (opening) suggestPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+
+// Both the search box and the sign-in boxes now sit inside <form>s (so the
+// browser's password manager can tell them apart). Pressing Enter in a form
+// would normally reload the page — stop that.
+document.getElementById("searchForm").addEventListener("submit", e => e.preventDefault());
+document.getElementById("authForm").addEventListener("submit", e => {
+  e.preventDefault();
+  document.getElementById("authSignInBtn").click(); // Enter in the password box = Sign in
+});
