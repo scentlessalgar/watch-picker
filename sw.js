@@ -3,8 +3,8 @@
 // files, so the app still opens if the connection drops. It always tries the
 // internet first, so your latest GitHub changes show up straight away.
 // Only touches this site's own files — TMDB and Firebase requests pass straight through.
-const CACHE = "what2watch-v1";
-const APP_FILES = ["./", "index.html", "style.css", "script.js", "favicon.svg", "manifest.json", "icons/icon-192.png"];
+const CACHE = "what2watch-v2";
+const APP_FILES = ["./", "index.html", "style.css", "script.js", "favicon.svg", "manifest.json", "icon-192.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)));
