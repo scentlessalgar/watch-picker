@@ -669,24 +669,26 @@ footer {
   font-size: 0.9rem;
 }
 
-/* "Or, give me some ideas" — expands the original picker */
-.ideas-toggle {
+/* Mode switch: "Find where to watch" | "Get ideas" */
+.mode-switch {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin: 22px 0 0;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px dashed var(--border);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+.mode-btn {
+  flex: 1;
+  border: none;
   background: transparent;
   color: var(--muted);
+  padding: 11px 8px;
+  border-radius: 999px;
   font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.ideas-toggle:hover { color: var(--text); border-color: var(--accent); }
-.ideas-arrow { transition: transform 0.2s ease; }
-.ideas-toggle.open .ideas-arrow { transform: rotate(180deg); }
-.suggest-panel { margin-top: 14px; }
-.suggest-panel.hidden { display: none; }
+.mode-btn:hover:not(.active) { color: var(--text); }
+.mode-btn.active { background: var(--accent); color: var(--on-accent); }
+#searchMode.hidden, .suggest-panel.hidden { display: none; }

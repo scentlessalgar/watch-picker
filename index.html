@@ -20,7 +20,14 @@
   </header>
 
   <main>
-    <!-- WHERE CAN I WATCH? — the main mode: search a title, see where it's streaming -->
+    <!-- MODE SWITCH — two ways to use the app; search is the default -->
+    <div class="mode-switch" role="tablist" aria-label="Choose what to do">
+      <button type="button" class="mode-btn active" id="modeSearchBtn" role="tab" aria-selected="true" aria-controls="searchMode">🔍 Find where to watch</button>
+      <button type="button" class="mode-btn" id="modeIdeasBtn" role="tab" aria-selected="false" aria-controls="suggestPanel">🎲 Get ideas</button>
+    </div>
+
+    <!-- WHERE CAN I WATCH? — search a title, see where it's streaming -->
+    <div id="searchMode" role="tabpanel">
     <section class="search-panel">
       <label for="searchInput" class="search-label">Where can I watch…?</label>
       <form class="search-box" role="search" id="searchForm" autocomplete="off">
@@ -32,13 +39,10 @@
     </section>
 
     <section id="whereResult" class="result hidden"></section>
+    </div>
 
-    <!-- SUGGEST SOMETHING — the original picker, tucked behind a button -->
-    <button type="button" id="ideasToggle" class="ideas-toggle" aria-expanded="false" aria-controls="suggestPanel">
-      <span>Or, give me some ideas</span><span class="ideas-arrow" aria-hidden="true">▾</span>
-    </button>
-
-    <div id="suggestPanel" class="suggest-panel hidden">
+    <!-- GET IDEAS — the original picker -->
+    <div id="suggestPanel" class="suggest-panel hidden" role="tabpanel">
     <section class="filters">
 
       <div class="field">

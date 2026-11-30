@@ -744,6 +744,7 @@ async function runSearch(query) {
       .filter(r => r.media_type === "movie" || r.media_type === "tv")
       .slice(0, MAX_SUGGESTIONS);
     showSuggestions();
+    fillInCountries(searchId);
   } catch {
     if (searchId !== latestSearchId) return;
     suggestionItems = [];
@@ -769,12 +770,39 @@ function showSuggestions() {
           ${thumb}
           <span class="suggestion-text">
             <span class="suggestion-title">${esc(title)}</span>
-            <span class="suggestion-meta">${year ? year + " · " : ""}${item.media_type === "movie" ? "Film" : "TV show"}</span>
+            <span class="suggestion-meta">${year ? year + " · " : ""}${item.media_type === "movie" ? "Film" : "TV show"}<span class="suggestion-country">${countryText(item.origin_country)}</span></span>
           </span>
         </li>`;
     }).join("");
   }
   openSuggestions();
+}
+
+// Turns country codes (e.g. ["GB"]) into a short readable name (" · UK").
+const countryNames = new Intl.DisplayNames(["en-GB"], { type: "region" });
+const SHORT_COUNTRY = { "United Kingdom": "UK", "United States": "US" };
+function countryText(codes) {
+  if (!codes || codes.length === 0) return "";
+  const name = countryNames.of(codes[0]) || codes[0];
+  return " · " + (SHORT_COUNTRY[name] || name);
+}
+
+// TV results already include their country. Films often don't, so look
+// each one up and drop the country into its row once it arrives.
+function fillInCountries(searchId) {
+  suggestionItems.forEach((item, i) => {
+    if (item.origin_country && item.origin_country.length) return;
+    if (item.media_type !== "movie") return;
+    tmdb(`/movie/${item.id}`).then(details => {
+      if (searchId !== latestSearchId) return; // dropdown has moved on
+      const codes = details.origin_country && details.origin_country.length
+        ? details.origin_country
+        : (details.production_countries || []).map(c => c.iso_3166_1);
+      item.origin_country = codes;
+      const span = searchSuggestions.querySelector(`.suggestion[data-index="${i}"] .suggestion-country`);
+      if (span) span.textContent = countryText(codes);
+    }).catch(() => {}); // country is a nice-to-have
+  });
 }
 
 function openSuggestions() {
@@ -893,7 +921,7 @@ async function buildWhereCardHtml(item) {
         ${poster ? `<img class="poster" src="${poster}" alt="${title} poster">` : ""}
         <div class="result-text">
           <h2>${title}${year ? ` (${year})` : ""}</h2>
-          <p class="meta">${kind}${rating ? " · " + rating : ""}</p>
+          <p class="meta">${kind}${countryText(item.origin_country)}${rating ? " · " + rating : ""}</p>
           ${availabilityHtml}
           <p class="overview">${esc(item.overview || "No description available.")}</p>
         </div>
@@ -902,17 +930,25 @@ async function buildWhereCardHtml(item) {
 }
 
 // ============================================================
-// "OR, GIVE ME SOME IDEAS" — expands/collapses the original picker.
+// MODE SWITCH — "Find where to watch" vs "Get ideas". Shows one panel at a time.
 // ============================================================
-const ideasToggle = document.getElementById("ideasToggle");
+const modeSearchBtn = document.getElementById("modeSearchBtn");
+const modeIdeasBtn = document.getElementById("modeIdeasBtn");
+const searchMode = document.getElementById("searchMode");
 const suggestPanel = document.getElementById("suggestPanel");
-ideasToggle.addEventListener("click", () => {
-  const opening = suggestPanel.classList.contains("hidden");
-  suggestPanel.classList.toggle("hidden", !opening);
-  ideasToggle.setAttribute("aria-expanded", String(opening));
-  ideasToggle.classList.toggle("open", opening);
-  if (opening) suggestPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-});
+
+function setMode(mode) {
+  const isSearch = mode === "search";
+  searchMode.classList.toggle("hidden", !isSearch);
+  suggestPanel.classList.toggle("hidden", isSearch);
+  modeSearchBtn.classList.toggle("active", isSearch);
+  modeIdeasBtn.classList.toggle("active", !isSearch);
+  modeSearchBtn.setAttribute("aria-selected", String(isSearch));
+  modeIdeasBtn.setAttribute("aria-selected", String(!isSearch));
+  if (isSearch) searchInput.focus();
+}
+modeSearchBtn.addEventListener("click", () => setMode("search"));
+modeIdeasBtn.addEventListener("click", () => setMode("ideas"));
 
 // Both the search box and the sign-in boxes now sit inside <form>s (so the
 // browser's password manager can tell them apart). Pressing Enter in a form
